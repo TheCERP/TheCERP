@@ -1,5 +1,6 @@
-from sqlalchemy import Column, Integer, String
+from sqlalchemy import Column, Integer, String, Float
 from app.database import Base
+
 
 class Project(Base):
     __tablename__ = "projects"
@@ -8,3 +9,6 @@ class Project(Base):
     project_name = Column(String, nullable=False)
     client_name = Column(String, nullable=False)
     location = Column(String, nullable=False)
+    budget = Column(Float, default=0)
+    status = Column(String, default="Planning")
+
