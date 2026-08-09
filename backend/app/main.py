@@ -49,3 +49,33 @@ def get_projects():
     finally:
         db.close()
 
+@app.put("/projects/{project_id}")
+def update_project(project_id: int, project: ProjectCreate):
+    db: Session = SessionLocal()
+    try:
+        existing = db.query(Project).filter(Project.id == project_id).first()
+
+        if not existing:
+            return {"status": "error", "message": "Project not found"}
+
+        existing.project_code = project.project_code
+        existing.project_name = project.project_name
+        existing.client_name = project.client_name
+        existing.division = project.division
+        existing.sub_division = project.sub_division
+        existing.agreement_number = project.agreement_number
+        existing.date_of_start = project.date_of_start
+        existing.stipulated_date_of_completion = project.stipulated_date_of_completion
+        existing.actual_date_of_completion = project.actual_date_of_completion
+        existing.estimated_cost = project.estimated_cost
+        existing.tendered_cost = project.tendered_cost
+        existing.cost_index = project.cost_index
+        existing.percentage_above_below = project.percentage_above_below
+
+        db.commit()
+        db.refresh(existing)
+
+        return {"status": "success", "id": existing.id}
+    finally:
+        db.close()
+
