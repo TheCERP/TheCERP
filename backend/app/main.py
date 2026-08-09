@@ -1,27 +1,36 @@
 from fastapi import FastAPI
 from sqlalchemy.orm import Session
-from app.database import SessionLocal, engine
-from app.models import Base, Project
 
-Base.metadata.create_all(bind=engine)
+from app.database import SessionLocal
+from app.models import Project
+from app.schemas import ProjectCreate
 
 app = FastAPI(title="TheCERP API")
 
 
 @app.get("/")
-def root():
-    return {"message": "TheCERP backend is running"}
+def home():
+    return {"message": "TheCERP API is running"}
 
 
-# Create project
 @app.post("/projects")
-def create_project(project: dict):
+def create_project(project: ProjectCreate):
     db: Session = SessionLocal()
 
     new_project = Project(
-        project_name=project["project_name"],
-        client_name=project["client_name"],
-        location=project["location"]
+        project_code=project.project_code,
+        project_name=project.project_name,
+        client_name=project.client_name,
+        division=project.division,
+        sub_division=project.sub_division,
+        agreement_number=project.agreement_number,
+        date_of_start=project.date_of_start,
+        stipulated_date_of_completion=project.stipulated_date_of_completion,
+        actual_date_of_completion=project.actual_date_of_completion,
+        estimated_cost=project.estimated_cost,
+        tendered_cost=project.tendered_cost,
+        cost_index=project.cost_index,
+        percentage_above_below=project.percentage_above_below,
     )
 
     db.add(new_project)
@@ -31,107 +40,12 @@ def create_project(project: dict):
 
     return {"status": "success", "id": new_project.id}
 
-
-# Get all projects
 @app.get("/projects")
 def get_projects():
-    db: Session = SessionLocal()
-
-    projects = db.query(Project).all()
-
-    data = [
-        {
-            "id": p.id,
-            "project_name": p.project_name,
-            "client_name": p.client_name,
-            "location": p.location
-        }
-        for p in projects
-    ]
-
-    db.close()
-    return data
-
-
-# Search projects
-@app.get("/projects/search")
-def search_projects(name: str):
-    db: Session = SessionLocal()
-
-    projects = db.query(Project).filter(
-        Project.project_name.ilike(f"%{name}%")
-    ).all()
-
-    data = [
-        {
-            "id": p.id,
-            "project_name": p.project_name,
-            "client_name": p.client_name,
-            "location": p.location
-        }
-        for p in projects
-    ]
-
-    db.close()
-    return data
-
-
-# Get single project
-@app.get("/projects/{project_id}")
-def get_project(project_id: int):
-    db: Session = SessionLocal()
-
-    project = db.query(Project).filter(Project.id == project_id).first()
-
-    db.close()
-
-    if not project:
-        return {"error": "Project not found"}
-
-    return {
-        "id": project.id,
-        "project_name": project.project_name,
-        "client_name": project.client_name,
-        "location": project.location
-    }
-
-
-# Update project
-@app.put("/projects/{project_id}")
-def update_project(project_id: int, project_data: dict):
-    db: Session = SessionLocal()
-
-    project = db.query(Project).filter(Project.id == project_id).first()
-
-    if not project:
+    db = SessionLocal()
+    try:
+        projects = db.query(Project).all()
+        return projects
+    finally:
         db.close()
-        return {"error": "Project not found"}
-
-    project.project_name = project_data["project_name"]
-    project.client_name = project_data["client_name"]
-    project.location = project_data["location"]
-
-    db.commit()
-    db.refresh(project)
-    db.close()
-
-    return {"status": "updated"}
-
-
-# Delete project
-@app.delete("/projects/{project_id}")
-def delete_project(project_id: int):
-    db: Session = SessionLocal()
-
-    project = db.query(Project).filter(Project.id == project_id).first()
-
-    if not project:
-        db.close()
-        return {"error": "Project not found"}
-
-    db.delete(project)
-    db.commit()
-    db.close()
-
-    return {"status": "deleted"}
 
